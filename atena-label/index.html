@@ -98,7 +98,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <p class="note">宛先帳はこのブラウザの中にだけ保存されます。</p>
   </div>
 
-  <h2>印刷する宛先 <span id="cnt" style="font-weight:400;color:var(--sub);font-size:14px"></span></h2>
+  <div class="row" style="margin:22px 0 8px;justify-content:space-between"><h2 style="margin:0">印刷する宛先 <span id="cnt" style="font-weight:400;color:var(--sub);font-size:14px"></span></h2>
+    <button class="x" id="e-clear" style="min-height:40px;font-size:14px;flex:none">すべて削除</button></div>
   <ul class="list" id="e-list"></ul>
 
   <details id="setbox">
@@ -302,6 +303,7 @@ function fontsThen(fn){
 function renderEntries(info){
   const L=$('e-list'),n=st.entries.reduce((a,e)=>a+(e.n||1),0);
   $('cnt').textContent=n?`${n}面`:'';
+  $('e-clear').hidden=!st.entries.length;
   if(!st.entries.length){L.innerHTML='<li class="empty">まだ宛先がありません。左上のフォームから追加してください。</li>';return}
   L.innerHTML=st.entries.map((e,i)=>{const sv=inBook(e);return `<li><div class="t">${esc(title(e))}${e.sample?' <span style="color:var(--sub);font-size:12px">（サンプル）</span>':''}<small>${esc([e.co&&e.name?e.co:'',e.a1].filter(Boolean).join('　'))}</small></div>
     <div class="ctl"><label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px">枚数<input type="number" min="1" max="99" value="${e.n||1}" data-n="${i}"></label><span class="sp"></span>
@@ -315,6 +317,16 @@ $('e-list').addEventListener('click',ev=>{
 });
 $('e-list').addEventListener('change',ev=>{const i=ev.target.dataset.n;if(i==null)return;
   st.entries[+i].n=Math.max(1,Math.min(99,parseInt(ev.target.value)||1));save();render()});
+
+let undo=null;
+$('e-clear').onclick=()=>{
+  if(!st.entries.length)return;
+  undo={entries:st.entries,used:st.used};st.entries=[];st.used=[];resetForm();save();render();
+  const m=$('msg');m.className='';m.textContent=`${undo.entries.length}件の宛先を削除しました。`;
+  const b=document.createElement('button');b.textContent='元に戻す';b.style.cssText='min-height:36px;margin-left:10px;font-size:14px';
+  b.onclick=()=>{if(!undo)return;st.entries=undo.entries;st.used=undo.used;undo=null;save();fontsThen();render();msg('元に戻しました')};
+  m.append(b);
+};
 
 /* ---------- form ---------- */
 const form=$('pn-one');
