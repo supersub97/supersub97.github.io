@@ -153,7 +153,6 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 </style>
 <section class="side" aria-label="プレビュー">
   <div class="bar">
-    <b id="pcount">1枚</b>
     <span class="sp"></span>
     <button id="u-clear">空欄をすべて解除</button>
     <button class="p dl" id="pr">印刷</button>
@@ -266,7 +265,6 @@ function drawPage(cv,p,s,info,print){
 const sheets=$('sheets');
 function render(){
   const info=slots();
-  $('pcount').textContent=info.pages+'枚';
   while(sheets.children.length>info.pages)sheets.lastChild.remove();
   while(sheets.children.length<info.pages){
     const d=document.createElement('div');d.className='sheet';
