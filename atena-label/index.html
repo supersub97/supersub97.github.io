@@ -136,29 +136,29 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <style>
 .side{position:sticky;top:12px}
 @media(max-width:860px){.side{position:static}}
-.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:6px}
 .bar b{font-size:20px}
-.bar span{font-size:14px;color:var(--sub);line-height:1.6}
+.hint{font-size:13px;color:var(--sub);margin:0 0 8px}
 .bar .sp{flex:1}
-.sheets{display:grid;gap:16px;max-height:calc(100vh - 160px);overflow:auto;padding:4px}
+.sheets{display:grid;gap:16px;max-height:calc(100vh - 130px);overflow:auto;padding:4px}
 @media(max-width:860px){.sheets{max-height:none}}
 .sheet{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 24px rgba(0,0,0,.08);border-radius:2px;position:relative;max-width:620px;width:100%;margin:0 auto}
 .sheet canvas{display:block;width:100%;aspect-ratio:210/297;cursor:pointer}
 .pg{position:absolute;right:8px;bottom:6px;font-size:12px;color:#7a8190}
 @media print{body>*:not(#print){display:none!important}#print{display:block!important}#print img{display:block;width:210mm;height:297mm;break-after:page}@page{size:A4 portrait;margin:0}}
 #print{display:none}
-#msg{font-size:14px;min-height:1.5em;margin:8px 0 0}
+#msg{font-size:14px;margin:0 0 8px}#msg:empty{display:none}
 #msg.err{color:var(--cm)}
 .dl{min-height:48px;font-size:17px;padding:0 22px}
 </style>
 <section class="side" aria-label="プレビュー">
   <div class="bar">
-    <b id="pcount">1枚</b><span>空いている面をクリック → そこから印刷<br>宛名の入った面をクリック → その面を空欄にして次へ送る<br>斜線の面をクリック → 元に戻す</span>
+    <b id="pcount">1枚</b>
     <span class="sp"></span>
     <button id="u-clear">空欄をすべて解除</button>
-    <button id="dl">PDFを保存</button>
     <button class="p dl" id="pr">印刷</button>
   </div>
+  <p class="hint">面をクリック：空いている面 → そこから印刷／宛名の面 → 空欄にして次へ送る／斜線の面 → 元に戻す</p>
   <p id="msg" role="status"></p>
   <div class="sheets" id="sheets"></div>
 </section>
@@ -402,32 +402,6 @@ $('u-clear').onclick=()=>{st.used=[];save();render()};
 
 /* ---------- PDF ---------- */
 function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':''}
-function loadPdfLib(){return window.jspdf?Promise.resolve(window.jspdf):new Promise((ok,ng)=>{const s=document.createElement('script');
-  s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=ng;document.head.append(s)})}
-$('dl').onclick=async()=>{
-  const info=slots();
-  if(!info.map.size){msg('印刷する宛先がありません',1);return}
-  const btn=$('dl');btn.disabled=true;msg('PDFを作成しています…');
-  try{
-    const[{jsPDF}]=await Promise.all([loadPdfLib(),fontsThen(()=>0)]);
-    const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
-    const DPI=400,s=DPI/25.4,cv=document.createElement('canvas');cv.width=Math.round(210*s);cv.height=Math.round(297*s);
-    let first=true;
-    for(let p=0;p<info.pages;p++){
-      const N=info.N;let any=false;for(let i=0;i<N;i++)if(info.map.has(p*N+i))any=true;
-      if(!any)continue;
-      if(!first)doc.addPage();first=false;
-      drawPage(cv,p,s,info,true);
-      doc.addImage(cv.toDataURL('image/jpeg',.93),'JPEG',0,0,210,297,undefined,'FAST');
-      msg(`PDFを作成しています…（${p+1}/${info.pages}枚目）`);await new Promise(r=>setTimeout(r));
-    }
-    const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-    const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');
-    a.href=url;a.download=`宛名ラベル_${ymd}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-    msg('PDFを保存しました。印刷するときは倍率「実際のサイズ／100%」を選んでください。');
-  }catch(e){msg('PDFを保存できませんでした（'+(e?.message||e)+'）',1)}
-  finally{btn.disabled=false}
-};
 $('pr').onclick=async()=>{
   const info=slots();
   if(!info.map.size){msg('印刷する宛先がありません',1);return}
