@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>宛名ラベル印刷</title>
-<meta name="description" content="A4・12面の宛名ラベルシールに宛先を差し込んで印刷するためのシンプルなツール。宛先を入力するか表から貼り付け、使用済みの面をクリックで飛ばし、実寸のPDFを保存して100%で印刷する。宛先帳と印字位置の補正つき。Wordの差し込み印刷やラベル作成ソフトの簡易版。">
+<meta name="description" content="A4・12面の宛名ラベルシールに宛先を差し込んで印刷するためのシンプルなツール。宛先を入力するか表から貼り付け、印刷したい面をクリックで選び、倍率100%で直接印刷する。宛先帳と印字位置の補正つき。Wordの差し込み印刷やラベル作成ソフトの簡易版。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap">
 <style>
@@ -400,7 +400,7 @@ for(const k in sid){$(sid[k]).addEventListener('input',ev=>{const el=ev.target;
 $('s-reset').onclick=()=>{const keep={font:st.set.font,fs:st.set.fs,nfs:st.set.nfs,ind:st.set.ind,mark:st.set.mark};st.set={...DEF,...keep};showSet();save();render()};
 $('u-clear').onclick=()=>{st.used=[];save();render()};
 
-/* ---------- PDF ---------- */
+/* ---------- print ---------- */
 function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':''}
 $('pr').onclick=async()=>{
   const info=slots();
