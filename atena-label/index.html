@@ -88,7 +88,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
   <div class="pane" id="pn-paste" hidden>
     <label>ExcelやGoogleスプレッドシートから行ごとコピーして貼り付け
       <textarea id="p-text" rows="7" placeholder="郵便番号	住所	住所2	会社名	部署	氏名	敬称"></textarea></label>
-    <p class="note">列の順番：郵便番号／住所／住所2／会社名／部署／氏名／敬称。タブ区切り・カンマ区切りどちらでも可。1行目が見出しなら自動で飛ばします。</p>
+    <p class="note">列の順番：郵便番号／住所／住所2／会社名／部署／氏名／敬称。8列目以降は読み飛ばします。見出し行は自動で飛ばします。敬称が空欄なら「様」、「なし」と書くと敬称なしになります。</p>
     <div class="row" style="margin-top:10px"><button class="p" id="p-go">取り込む</button></div>
   </div>
 
@@ -333,13 +333,23 @@ $('f-clear').onclick=resetForm;
 $('f-zip').addEventListener('blur',ev=>ev.target.value=fmtZip(ev.target.value));
 
 /* ---------- paste ---------- */
+function parseTable(t){
+  const d=t.includes('\t')?'\t':',',rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(q){if(c==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=(c==='\r'||c==='\n')?(c==='\n'?' ':''):c}
+    else if(c==='"'&&cell==='')q=true;
+    else if(c===d){row.push(cell.trim());cell=''}
+    else if(c==='\n'){row.push(cell.trim());rows.push(row);row=[];cell=''}
+    else if(c!=='\r')cell+=c}
+  row.push(cell.trim());rows.push(row);
+  return rows.filter(r=>r.some(v=>v));
+}
 $('p-go').onclick=()=>{
-  const rows=$('p-text').value.split(/\r?\n/).filter(r=>r.trim());
-  let add=[];
-  rows.forEach((r,k)=>{
-    const c=(r.includes('\t')?r.split('\t'):r.split(',')).map(v=>v.replace(/^"|"$/g,'').trim());
+  const add=[];
+  parseTable($('p-text').value).forEach((c,k)=>{
     if(k===0&&/郵便|住所|氏名|宛名/.test(c.join('')))return;
-    const e={zip:fmtZip(c[0]),a1:c[1]||'',a2:c[2]||'',co:c[3]||'',dept:c[4]||'',name:c[5]||'',hon:c[6]!=null&&c.length>6?c[6]:'様',n:1};
+    const h=c[6]||'';
+    const e={zip:fmtZip(c[0]),a1:c[1]||'',a2:c[2]||'',co:c[3]||'',dept:c[4]||'',name:c[5]||'',hon:h===''?'様':h==='なし'?'':h,n:1};
     if(e.name||e.co||e.a1)add.push(e);
   });
   if(!add.length){msg('取り込める行がありませんでした',1);return}
