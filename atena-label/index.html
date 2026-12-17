@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宛名ラベル印刷</title>
+<meta name="description" content="A4・12面の宛名ラベルシールに宛先を差し込んで印刷するためのシンプルなツール。宛先を入力するか表から貼り付け、使用済みの面をクリックで飛ばし、実寸のPDFを保存して100%で印刷する。宛先帳と印字位置の補正つき。Wordの差し込み印刷やラベル作成ソフトの簡易版。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e9ecf2);--sub:light-dark(#5a6170,#9aa3b2);--line:light-dark(#dde1e8,#2a303b);--card:light-dark(#f5f7fa,#171b22);--pr:light-dark(#0b4f8a,#6fb0ee);--prf:light-dark(#0b4f8a,#0d3a63);--cm:light-dark(#c1121f,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP","Yu Gothic UI","Hiragino Sans",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--pr) 45%,transparent);outline-offset:1px}
+button{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 14px;cursor:pointer}
+button.p{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#0f1217);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--prf);color:#fff;padding:18px 20px}
+header div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+header h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
+header p{margin:0;opacity:.85;font-size:15px}
+</style>
+<header><div><h1>宛名ラベル印刷</h1><p>入力 → 印刷したい面を選ぶ → 印刷（倍率100%・余白なし）</p></div></header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--sub);padding:0 10px}
+.tabs button[aria-selected=true]{color:var(--pr);border-color:var(--pr);font-weight:700}
+.pane[hidden]{display:none}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+label{display:block;font-size:13px;color:var(--sub);margin-bottom:10px}
+label input,label select,label textarea{margin-top:3px;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.row>button{flex:1 1 auto}
+h2{font-size:17px;margin:22px 0 8px}
+.list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.list li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.list .t{flex:1;font-size:14px;line-height:1.35}
+.list .t small{display:block;color:var(--sub);font-size:13px}
+.list input{width:56px;padding:6px;text-align:center}
+.list button{min-height:40px;padding:0 10px;font-size:14px}
+.x{color:var(--cm)}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+.empty{font-size:14px;color:var(--sub);padding:10px 0}
+details{border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin-top:22px;background:var(--card)}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
+.chk input{width:22px;height:22px;margin:0}
+</style>
+<main>
+<section aria-label="宛先">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tb-one" aria-selected="true">1件ずつ入力</button>
+    <button role="tab" id="tb-paste" aria-selected="false">表から貼り付け</button>
+    <button role="tab" id="tb-book" aria-selected="false">宛先帳</button>
+  </div>
+
+  <form class="pane" id="pn-one" autocomplete="off">
+    <div class="g2">
+      <label>郵便番号<input id="f-zip" inputmode="numeric" placeholder="530-0001"></label>
+      <label>敬称<select id="f-hon"><option>様</option><option>御中</option><option>殿</option><option>先生</option><option value="">なし</option></select></label>
+    </div>
+    <label>住所<input id="f-a1" placeholder="大阪府大阪市北区梅田1-2-3"></label>
+    <label>住所2（建物名・階など）<input id="f-a2"></label>
+    <label>会社・団体名<input id="f-co"></label>
+    <label>部署・役職<input id="f-dept"></label>
+    <label>氏名（空欄なら会社名に「御中」）<input id="f-name" placeholder="山田　太郎"></label>
+    <div class="row">
+      <button type="submit" class="p" id="f-add">ラベルに追加</button>
+      <button type="button" id="f-clear">クリア</button>
+    </div>
+    <p class="note" id="f-mode"></p>
+  </form>
+
+  <div class="pane" id="pn-paste" hidden>
+    <label>ExcelやGoogleスプレッドシートから行ごとコピーして貼り付け
+      <textarea id="p-text" rows="7" placeholder="郵便番号	住所	住所2	会社名	部署	氏名	敬称"></textarea></label>
+    <p class="note">列の順番：郵便番号／住所／住所2／会社名／部署／氏名／敬称。タブ区切り・カンマ区切りどちらでも可。1行目が見出しなら自動で飛ばします。</p>
+    <div class="row" style="margin-top:10px"><button class="p" id="p-go">取り込む</button></div>
+  </div>
+
+  <div class="pane" id="pn-book" hidden>
+    <label>検索<input id="b-q" placeholder="会社名・氏名・住所"></label>
+    <ul class="list" id="b-list"></ul>
+    <p class="note">宛先帳はこのブラウザの中にだけ保存されます。</p>
+  </div>
+
+  <h2>印刷する宛先 <span id="cnt" style="font-weight:400;color:var(--sub);font-size:14px"></span></h2>
+  <ul class="list" id="e-list"></ul>
+
+  <details id="setbox">
+    <summary>用紙と印字位置の設定</summary>
+    <div class="g2">
+      <label>列<input id="s-cols" type="number" min="1" max="6"></label>
+      <label>行<input id="s-rows" type="number" min="1" max="14"></label>
+      <label>ラベル幅 mm<input id="s-w" type="number" step="0.1"></label>
+      <label>ラベル高さ mm<input id="s-h" type="number" step="0.1"></label>
+      <label>上余白 mm<input id="s-top" type="number" step="0.1"></label>
+      <label>左余白 mm<input id="s-left" type="number" step="0.1"></label>
+      <label>横の間隔 mm<input id="s-gx" type="number" step="0.1"></label>
+      <label>縦の間隔 mm<input id="s-gy" type="number" step="0.1"></label>
+    </div>
+    <h2 style="margin-top:6px">印字のずれ補正</h2>
+    <div class="g2">
+      <label>右へ mm（左はマイナス）<input id="s-ox" type="number" step="0.5"></label>
+      <label>下へ mm（上はマイナス）<input id="s-oy" type="number" step="0.5"></label>
+    </div>
+    <h2 style="margin-top:6px">文字</h2>
+    <div class="g2">
+      <label>書体<select id="s-font"><option value="serif">明朝</option><option value="sans">ゴシック</option></select></label>
+      <label>字下げ mm<input id="s-ind" type="number" step="0.5"></label>
+      <label>住所の文字 pt<input id="s-fs" type="number" step="0.5"></label>
+      <label>宛名の文字 pt<input id="s-nfs" type="number" step="0.5"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="s-mark">郵便番号の前に「〒」を付ける</label>
+    <label class="chk"><input type="checkbox" id="s-bd">枠線も印刷する（普通紙でのテスト用）</label>
+    <div class="row" style="margin:8px 0 12px"><button id="s-reset">いつものWordの寸法に戻す</button></div>
+    <p class="note">初期値はお使いのWordファイル（A4・2列×6行・83.8×42.3mm）から取りました。初回は普通紙に枠線つきで印刷し、ラベル台紙と重ねてずれを補正してください。</p>
+  </details>
+</section>
+
+<style>
+.side{position:sticky;top:12px}
+@media(max-width:860px){.side{position:static}}
+.bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px}
+.bar b{font-size:20px}
+.bar span{font-size:14px;color:var(--sub)}
+.bar .sp{flex:1}
+.sheets{display:grid;gap:16px;max-height:calc(100vh - 160px);overflow:auto;padding:4px}
+@media(max-width:860px){.sheets{max-height:none}}
+.sheet{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 24px rgba(0,0,0,.08);border-radius:2px;position:relative;max-width:620px;width:100%;margin:0 auto}
+.sheet canvas{display:block;width:100%;aspect-ratio:210/297;cursor:pointer}
+.pg{position:absolute;right:8px;bottom:6px;font-size:12px;color:#7a8190}
+@media print{body>*:not(#print){display:none!important}#print{display:block!important}#print img{display:block;width:210mm;height:297mm;break-after:page}@page{size:A4 portrait;margin:0}}
+#print{display:none}
+#msg{font-size:14px;min-height:1.5em;margin:8px 0 0}
+#msg.err{color:var(--cm)}
+.dl{min-height:48px;font-size:17px;padding:0 22px}
+</style>
+<section class="side" aria-label="プレビュー">
+  <div class="bar">
+    <b id="pcount">1枚</b><span>面をクリックすると「使用済み（飛ばす）」に切り替わります</span>
+    <span class="sp"></span>
+    <button id="u-clear">使用済みを解除</button>
+    <button id="dl">PDFを保存</button>
+    <button class="p dl" id="pr">印刷</button>
+  </div>
+  <p id="msg" role="status"></p>
+  <div class="sheets" id="sheets"></div>
+</section>
+</main>
+<div id="print"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const DEF={cols:2,rows:6,w:83.8,h:42.3,top:20.8,left:20.3,gx:3.8,gy:0,ox:0,oy:0,font:'serif',ind:5.5,fs:10.5,nfs:14,mark:true,bd:false};
+const SAMPLE=[{zip:'530-0001',a1:'大阪府大阪市北区梅田1-2-3',a2:'サンプルビル5F',co:'株式会社サンプル商事',dept:'総務部',name:'山田　太郎',hon:'様',n:1,sample:true}];
+const FIELDS=['zip','a1','a2','co','dept','name','hon'];
+const LS='atena.v1',LSB='atena.book.v1';
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let st=load(LS,null)||{entries:SAMPLE,used:[],set:{...DEF}};
+st.set={...DEF,...st.set};
+let book=load(LSB,[]);
+let editIdx=-1;
+
+const save=()=>store(LS,st);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const half=s=>String(s||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[ー－―‐]/g,'-').trim();
+const fmtZip=z=>{z=half(z).replace(/[〒\s]/g,'');const d=z.replace(/-/g,'');return /^\d{7}$/.test(d)?d.slice(0,3)+'-'+d.slice(3):z};
+const fam=()=>st.set.font==='sans'?'"Noto Sans JP","Yu Gothic","Hiragino Sans",sans-serif':'"Noto Serif JP","Yu Mincho","Hiragino Mincho ProN","MS Mincho",serif';
+const title=e=>e.name?e.name+(e.hon?' '+e.hon:''):(e.co||e.a1||'(空)');
+
+/* ---------- layout ---------- */
+function lines(e){
+  const S=st.set,small=[],zip=e.zip?(S.mark?'〒':'')+e.zip:'';
+  if(zip)small.push(zip);
+  if(e.a1)small.push(e.a1);
+  if(e.a2)small.push(e.a2);
+  let big='';
+  if(e.name){if(e.co)small.push(e.co);if(e.dept)small.push(e.dept);big=e.name+(e.hon?'　'+e.hon:'')}
+  else{const h=e.hon==='様'||e.hon==='殿'?'御中':e.hon;
+    if(e.dept){if(e.co)small.push(e.co);big=e.dept+(h?'　'+h:'')}
+    else if(e.co)big=e.co+(h?'　'+h:'')}
+  return{small,big};
+}
+function slots(){
+  const S=st.set,N=S.cols*S.rows,used=new Set(st.used),map=new Map();
+  let g=0,last=-1;
+  for(const e of st.entries){for(let k=0;k<(e.n||1);k++){while(used.has(g))g++;map.set(g,e);last=g;g++}}
+  const maxU=st.used.length?Math.max(...st.used):-1;
+  const pages=Math.max(1,Math.ceil((Math.max(last,maxU)+1)/N));
+  return{N,map,used,pages,count:last+1?[...map.keys()].length:0};
+}
+function rect(i){const S=st.set,c=i%S.cols,r=Math.floor(i/S.cols);return[S.left+c*(S.w+S.gx),S.top+r*(S.h+S.gy),S.w,S.h]}
+
+function drawLabel(x,e,X,Y,W,H,s){
+  const S=st.set,F=fam(),{small,big}=lines(e);
+  const fs=S.fs*.3528*s,nfs=S.nfs*.3528*s,lh=1.5,glh=1.35,iw=(W-S.ind-3)*s;
+  const items=[];
+  for(const t of small){
+    x.font=`400 ${fs}px ${F}`;const m=x.measureText(t).width;
+    if(m<=iw){items.push({t,f:fs});continue}
+    if(m*.82<=iw){items.push({t,f:fs*iw/m});continue}
+    const f2=fs*.9;x.font=`400 ${f2}px ${F}`;let cur='';
+    for(const ch of t){if(cur&&x.measureText(cur+ch).width>iw){items.push({t:cur,f:f2});cur=ch}else cur+=ch}
+    if(cur)items.push({t:cur,f:f2});
+  }
+  const gap=items.length&&big?.55*fs:0;
+  let tot=items.reduce((a,i)=>a+i.f*lh,0)+gap+(big?nfs*glh:0);
+  const maxH=(H-3)*s,k=tot>maxH?maxH/tot:1;
+  let y=Y*s+(H*s-tot*k)/2;
+  x.fillStyle='#000';x.textBaseline='middle';x.textAlign='left';
+  for(const i of items){const f=i.f*k;x.font=`400 ${f}px ${F}`;x.fillText(i.t,(X+S.ind)*s,y+f*lh/2);y+=f*lh}
+  y+=gap*k;
+  if(big){
+    let f=nfs*k;const wt=S.font==='sans'?500:600;x.font=`${wt} ${f}px ${F}`;
+    const bw=(W-6)*s,m=x.measureText(big).width;
+    const by=y+f*glh/2;if(m>bw){f=f*bw/m;x.font=`${wt} ${f}px ${F}`}
+    x.textAlign='center';x.fillText(big,(X+W/2)*s,by);
+  }
+}
+function drawPage(cv,p,s,info,print){
+  const S=st.set,x=cv.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);
+  const ox=print?S.ox:0,oy=print?S.oy:0;
+  for(let i=0;i<info.N;i++){
+    const g=p*info.N+i,[X,Y,W,H]=rect(i),e=info.map.get(g),u=info.used.has(g);
+    const RX=X+ox,RY=Y+oy;
+    if(!print){
+      x.strokeStyle=u?'#e3a3a8':'#c9cfd9';x.lineWidth=Math.max(1,.25*s);
+      x.beginPath();x.roundRect?x.roundRect(X*s,Y*s,W*s,H*s,1.5*s):x.rect(X*s,Y*s,W*s,H*s);x.stroke();
+      if(u){
+        x.save();x.beginPath();x.rect(X*s,Y*s,W*s,H*s);x.clip();
+        x.fillStyle='#fbeef0';x.fillRect(X*s,Y*s,W*s,H*s);
+        x.strokeStyle='#efc6ca';x.lineWidth=.4*s;
+        for(let d=-H;d<W;d+=4){x.beginPath();x.moveTo((X+d)*s,(Y+H)*s);x.lineTo((X+d+H)*s,Y*s);x.stroke()}
+        x.restore();
+        x.fillStyle='#c1121f';x.font=`700 ${4*s}px "Noto Sans JP",sans-serif`;x.textAlign='center';x.textBaseline='middle';
+        x.fillText('使用済み',(X+W/2)*s,(Y+H/2)*s);
+      }
+      x.fillStyle='#9aa3b2';x.font=`500 ${2.6*s}px "Noto Sans JP",sans-serif`;x.textAlign='left';x.textBaseline='top';
+      x.fillText(String(i+1),(X+1.6)*s,(Y+1.2)*s);
+    }else if(S.bd){x.strokeStyle='#999';x.lineWidth=.2*s;x.strokeRect(RX*s,RY*s,W*s,H*s)}
+    if(e&&!u)drawLabel(x,e,RX,RY,W,H,s);
+  }
+}
+
+/* ---------- preview ---------- */
+const sheets=$('sheets');
+function render(){
+  const info=slots();
+  $('pcount').textContent=info.pages+'枚';
+  while(sheets.children.length>info.pages)sheets.lastChild.remove();
+  while(sheets.children.length<info.pages){
+    const d=document.createElement('div');d.className='sheet';
+    const c=document.createElement('canvas');const pg=document.createElement('span');pg.className='pg';
+    d.append(c,pg);sheets.append(d);
+    c.addEventListener('click',ev=>clickSheet(ev,[...sheets.children].indexOf(d),c));
+  }
+  [...sheets.children].forEach((d,p)=>{
+    const c=d.firstChild,cw=c.clientWidth||600,dpr=Math.min(2,devicePixelRatio||1);
+    c.width=Math.round(cw*dpr);c.height=Math.round(cw*dpr*297/210);
+    drawPage(c,p,c.width/210,info,false);
+    d.lastChild.textContent=(p+1)+' / '+info.pages+' 枚目';
+  });
+  renderEntries(info);
+}
+function clickSheet(ev,p,c){
+  const r=c.getBoundingClientRect(),mx=(ev.clientX-r.left)/r.width*210,my=(ev.clientY-r.top)/r.height*297,S=st.set;
+  for(let i=0;i<S.cols*S.rows;i++){const[X,Y,W,H]=rect(i);
+    if(mx>=X&&mx<=X+W&&my>=Y&&my<=Y+H){const g=p*S.cols*S.rows+i,k=st.used.indexOf(g);
+      if(k<0)st.used.push(g);else st.used.splice(k,1);save();render();return}}
+}
+let fontsReq=0;
+function fontsThen(fn){
+  const txt=st.entries.map(e=>FIELDS.map(f=>e[f]||'').join('')).join('')+'〒様御中殿先生使用済み0123456789';
+  const id=++fontsReq,fams=['Noto Serif JP','Noto Sans JP'];
+  return Promise.all(fams.flatMap(f=>[`400 20px "${f}"`,`600 20px "${f}"`,`500 20px "${f}"`].map(q=>document.fonts.load(q,txt).catch(()=>0))))
+    .then(()=>document.fonts.ready).then(()=>{if(id===fontsReq||fn)fn?fn():render()});
+}
+
+/* ---------- entries ---------- */
+function renderEntries(info){
+  const L=$('e-list'),n=st.entries.reduce((a,e)=>a+(e.n||1),0);
+  $('cnt').textContent=n?`${n}面`:'';
+  if(!st.entries.length){L.innerHTML='<li class="empty">まだ宛先がありません。左上のフォームから追加してください。</li>';return}
+  L.innerHTML=st.entries.map((e,i)=>`<li><div class="t">${esc(title(e))}${e.sample?' <span style="color:var(--sub);font-size:12px">（サンプル）</span>':''}<small>${esc([e.co&&e.name?e.co:'',e.a1].filter(Boolean).join('　'))}</small></div>
+    <input type="number" min="1" max="99" value="${e.n||1}" aria-label="枚数" data-n="${i}" title="同じ宛先の枚数">
+    <button data-e="${i}">編集</button><button data-s="${i}" title="宛先帳に保存">帳</button><button class="x" data-d="${i}" aria-label="削除">×</button></li>`).join('');
+}
+$('e-list').addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.d!=null){st.entries.splice(+b.dataset.d,1);if(editIdx==+b.dataset.d)resetForm();save();render()}
+  else if(b.dataset.e!=null){editIdx=+b.dataset.e;fillForm(st.entries[editIdx]);tab('one');$('f-name').focus()}
+  else if(b.dataset.s!=null){addBook(st.entries[+b.dataset.s]);msg('宛先帳に保存しました')}
+});
+$('e-list').addEventListener('change',ev=>{const i=ev.target.dataset.n;if(i==null)return;
+  st.entries[+i].n=Math.max(1,Math.min(99,parseInt(ev.target.value)||1));save();render()});
+
+/* ---------- form ---------- */
+const form=$('pn-one');
+function readForm(){const e={};FIELDS.forEach(f=>e[f]=$('f-'+f).value.trim());e.zip=fmtZip(e.zip);return e}
+function fillForm(e){FIELDS.forEach(f=>$('f-'+f).value=e[f]??(f==='hon'?'様':''));modeNote()}
+function resetForm(){editIdx=-1;fillForm({hon:'様'})}
+function modeNote(){$('f-add').textContent=editIdx>=0?'この宛先を更新':'ラベルに追加';$('f-mode').textContent=editIdx>=0?'「'+title(st.entries[editIdx]||{})+'」を編集中です。':''}
+form.addEventListener('submit',ev=>{
+  ev.preventDefault();const e=readForm();
+  if(!e.name&&!e.co&&!e.a1){msg('氏名・会社名・住所のどれかを入れてください',1);return}
+  if(editIdx>=0&&st.entries[editIdx]){e.n=st.entries[editIdx].n||1;st.entries[editIdx]=e}
+  else{st.entries=st.entries.filter(x=>!x.sample);e.n=1;st.entries.push(e)}
+  resetForm();save();fontsThen();render();$('f-zip').focus();
+});
+$('f-clear').onclick=resetForm;
+$('f-zip').addEventListener('blur',ev=>ev.target.value=fmtZip(ev.target.value));
+
+/* ---------- paste ---------- */
+$('p-go').onclick=()=>{
+  const rows=$('p-text').value.split(/\r?\n/).filter(r=>r.trim());
+  let add=[];
+  rows.forEach((r,k)=>{
+    const c=(r.includes('\t')?r.split('\t'):r.split(',')).map(v=>v.replace(/^"|"$/g,'').trim());
+    if(k===0&&/郵便|住所|氏名|宛名/.test(c.join('')))return;
+    const e={zip:fmtZip(c[0]),a1:c[1]||'',a2:c[2]||'',co:c[3]||'',dept:c[4]||'',name:c[5]||'',hon:c[6]!=null&&c.length>6?c[6]:'様',n:1};
+    if(e.name||e.co||e.a1)add.push(e);
+  });
+  if(!add.length){msg('取り込める行がありませんでした',1);return}
+  st.entries=st.entries.filter(x=>!x.sample).concat(add);$('p-text').value='';
+  save();fontsThen();render();msg(add.length+'件を追加しました');
+};
+
+/* ---------- book ---------- */
+function addBook(e){const k=JSON.stringify(FIELDS.map(f=>e[f]||''));
+  book=book.filter(b=>JSON.stringify(FIELDS.map(f=>b[f]||''))!==k);const c={};FIELDS.forEach(f=>c[f]=e[f]||'');book.unshift(c);store(LSB,book);renderBook()}
+function renderBook(){
+  const q=$('b-q').value.trim(),L=$('b-list');
+  const hit=book.map((b,i)=>[b,i]).filter(([b])=>!q||FIELDS.some(f=>(b[f]||'').includes(q)));
+  L.innerHTML=hit.length?hit.map(([b,i])=>`<li><div class="t">${esc(title(b))}<small>${esc([b.name?b.co:'',b.a1].filter(Boolean).join('　'))}</small></div>
+   <button class="p" data-a="${i}">追加</button><button class="x" data-r="${i}" aria-label="削除">×</button></li>`).join('')
+   :`<li class="empty">${book.length?'見つかりません':'まだ登録がありません。宛先一覧の「帳」ボタンで保存できます。'}</li>`;
+}
+$('b-q').addEventListener('input',renderBook);
+$('b-list').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.a!=null){st.entries=st.entries.filter(x=>!x.sample);st.entries.push({...book[+b.dataset.a],n:1});save();fontsThen();render();msg('印刷する宛先に追加しました')}
+  else if(b.dataset.r!=null){book.splice(+b.dataset.r,1);store(LSB,book);renderBook()}});
+
+/* ---------- tabs ---------- */
+function tab(n){['one','paste','book'].forEach(k=>{$('tb-'+k).setAttribute('aria-selected',k===n);$('pn-'+k).hidden=k!==n});if(n==='book')renderBook()}
+['one','paste','book'].forEach(k=>$('tb-'+k).onclick=()=>tab(k));
+
+/* ---------- settings ---------- */
+const sid={cols:'s-cols',rows:'s-rows',w:'s-w',h:'s-h',top:'s-top',left:'s-left',gx:'s-gx',gy:'s-gy',ox:'s-ox',oy:'s-oy',font:'s-font',ind:'s-ind',fs:'s-fs',nfs:'s-nfs',mark:'s-mark',bd:'s-bd'};
+function showSet(){for(const k in sid){const el=$(sid[k]);if(el.type==='checkbox')el.checked=!!st.set[k];else el.value=st.set[k]}}
+for(const k in sid){$(sid[k]).addEventListener('input',ev=>{const el=ev.target;
+  let v=el.type==='checkbox'?el.checked:el.type==='number'?parseFloat(el.value):el.value;
+  if(el.type==='number'){if(!isFinite(v))return;if(k==='cols'||k==='rows')v=Math.max(1,Math.round(v))}
+  st.set[k]=v;save();render()})}
+$('s-reset').onclick=()=>{const keep={font:st.set.font,fs:st.set.fs,nfs:st.set.nfs,ind:st.set.ind,mark:st.set.mark};st.set={...DEF,...keep};showSet();save();render()};
+$('u-clear').onclick=()=>{st.used=[];save();render()};
+
+/* ---------- PDF ---------- */
+function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':''}
+function loadPdfLib(){return window.jspdf?Promise.resolve(window.jspdf):new Promise((ok,ng)=>{const s=document.createElement('script');
+  s.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';s.onload=()=>ok(window.jspdf);s.onerror=ng;document.head.append(s)})}
+$('dl').onclick=async()=>{
+  const info=slots();
+  if(!info.map.size){msg('印刷する宛先がありません',1);return}
+  const btn=$('dl');btn.disabled=true;msg('PDFを作成しています…');
+  try{
+    const[{jsPDF}]=await Promise.all([loadPdfLib(),fontsThen(()=>0)]);
+    const doc=new jsPDF({unit:'mm',format:'a4',orientation:'portrait',compress:true});
+    const DPI=400,s=DPI/25.4,cv=document.createElement('canvas');cv.width=Math.round(210*s);cv.height=Math.round(297*s);
+    let first=true;
+    for(let p=0;p<info.pages;p++){
+      const N=info.N;let any=false;for(let i=0;i<N;i++)if(info.map.has(p*N+i))any=true;
+      if(!any)continue;
+      if(!first)doc.addPage();first=false;
+      drawPage(cv,p,s,info,true);
+      doc.addImage(cv.toDataURL('image/jpeg',.93),'JPEG',0,0,210,297,undefined,'FAST');
+      msg(`PDFを作成しています…（${p+1}/${info.pages}枚目）`);await new Promise(r=>setTimeout(r));
+    }
+    const d=new Date(),ymd=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+    const url=URL.createObjectURL(doc.output('blob')),a=document.createElement('a');
+    a.href=url;a.download=`宛名ラベル_${ymd}.pdf`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    msg('PDFを保存しました。印刷するときは倍率「実際のサイズ／100%」を選んでください。');
+  }catch(e){msg('PDFを保存できませんでした（'+(e?.message||e)+'）',1)}
+  finally{btn.disabled=false}
+};
+$('pr').onclick=async()=>{
+  const info=slots();
+  if(!info.map.size){msg('印刷する宛先がありません',1);return}
+  const btn=$('pr');btn.disabled=true;msg('印刷の準備をしています…');
+  try{
+    await fontsThen(()=>0);
+    const box=$('print');box.textContent='';
+    const DPI=300,s=DPI/25.4,cv=document.createElement('canvas');cv.width=Math.round(210*s);cv.height=Math.round(297*s);
+    const loads=[];
+    for(let p=0;p<info.pages;p++){
+      let any=false;for(let i=0;i<info.N;i++)if(info.map.has(p*info.N+i))any=true;
+      if(!any)continue;
+      drawPage(cv,p,s,info,true);
+      const img=new Image();img.alt='';loads.push(new Promise(r=>{img.onload=r;img.onerror=r}));img.src=cv.toDataURL('image/png');box.append(img);
+    }
+    await Promise.all(loads);
+    msg('印刷画面で「倍率：100%（実際のサイズ）」「余白：なし」になっているか確認してください。');
+    setTimeout(()=>window.print(),50);
+  }catch(e){msg('印刷できませんでした（'+(e?.message||e)+'）',1)}
+  finally{btn.disabled=false}
+};
+
+/* ---------- boot ---------- */
+const hot=window.claude?.hot;
+function start(d){
+  if(d&&d.st){st=d.st;st.set={...DEF,...st.set};editIdx=d.edit??-1}
+  showSet();resetForm();
+  if(d?.form){editIdx=d.edit??-1;fillForm(d.form)}
+  render();fontsThen();
+}
+hot?.snapshot?.(()=>({st,edit:editIdx,form:readForm()}));
+hot?.ready?hot.ready(start):start(hot?.data??{});
+let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(render,80)}).observe(sheets);
+}
+</script>
+</body>
+</html>
