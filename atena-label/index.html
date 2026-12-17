@@ -157,7 +157,6 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
     <button id="u-clear">空欄をすべて解除</button>
     <button class="p dl" id="pr">印刷</button>
   </div>
-  <p class="hint">面をクリック：空いている面 → そこから印刷／宛名の面 → 空欄にして次へ送る／斜線の面 → 元に戻す</p>
   <p id="msg" role="status"></p>
   <div class="sheets" id="sheets"></div>
 </section>
@@ -268,7 +267,7 @@ function render(){
   while(sheets.children.length>info.pages)sheets.lastChild.remove();
   while(sheets.children.length<info.pages){
     const d=document.createElement('div');d.className='sheet';
-    const c=document.createElement('canvas');const pg=document.createElement('span');pg.className='pg';
+    const c=document.createElement('canvas');c.title='空いている面：そこから印刷／宛名の面：空欄にして次へ送る／斜線の面：元に戻す';const pg=document.createElement('span');pg.className='pg';
     d.append(c,pg);sheets.append(d);
     c.addEventListener('click',ev=>clickSheet(ev,[...sheets.children].indexOf(d),c));
   }
