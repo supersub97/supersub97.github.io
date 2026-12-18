@@ -171,15 +171,18 @@ summary:hover::after{background:color-mix(in srgb,var(--pr) 10%,transparent)}
 {
 const $=i=>document.getElementById(i);
 const DEF={cols:2,rows:6,w:83.8,h:42.3,top:20.8,left:20.3,gx:3.8,gy:0,ox:0,oy:0,font:'serif',ind:5.5,fs:10.5,nfs:14,mark:true,bd:false};
-const SAMPLE=[{zip:'530-0001',a1:'大阪府大阪市北区梅田1-2-3',a2:'サンプルビル5F',co:'株式会社サンプル商事',dept:'総務部',name:'山田　太郎',hon:'様',n:1,sample:true}];
 const FIELDS=['zip','a1','a2','co','dept','name','hon'];
 const LS='atena.v1',LSB='atena.book.v1';
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 
-let st=load(LS,null)||{entries:SAMPLE,used:[],set:{...DEF}};
+let st=load(LS,null)||{entries:[],used:[],set:{...DEF}};
 st.set={...DEF,...st.set};
 let book=load(LSB,[]);
+/* 以前の版のサンプル宛先（株式会社サンプル商事・山田太郎）を取り除く */
+const isSample=e=>e&&(e.sample||e.co==='株式会社サンプル商事'&&(e.name||'').replace(/\s|　/g,'')==='山田太郎');
+if((st.entries||[]).some(isSample)){st.entries=st.entries.filter(e=>!isSample(e));store(LS,st)}
+if(book.some(isSample)){book=book.filter(e=>!isSample(e));store(LSB,book)}
 let editIdx=-1;
 
 const save=()=>store(LS,st);
@@ -306,7 +309,7 @@ function renderEntries(info){
   $('cnt').textContent=n?`${n}面`:'';
   $('e-clear').hidden=!st.entries.length;
   if(!st.entries.length){L.innerHTML='<li class="empty">まだ宛先がありません。左上のフォームから追加してください。</li>';return}
-  L.innerHTML=st.entries.map((e,i)=>{const sv=inBook(e);return `<li><div class="t">${esc(title(e))}${e.sample?' <span style="color:var(--sub);font-size:12px">（サンプル）</span>':''}<small>${esc([e.co&&e.name?e.co:'',e.a1].filter(Boolean).join('　'))}</small></div>
+  L.innerHTML=st.entries.map((e,i)=>{const sv=inBook(e);return `<li><div class="t">${esc(title(e))}<small>${esc([e.co&&e.name?e.co:'',e.a1].filter(Boolean).join('　'))}</small></div>
     <div class="ctl"><label style="margin:0;display:flex;gap:6px;align-items:center;color:var(--ink);font-size:14px">枚数<input type="number" min="1" max="99" value="${e.n||1}" data-n="${i}"></label><span class="sp"></span>
     <button data-e="${i}">編集</button><button data-s="${i}"${sv?' class="done" disabled':''}>${sv?'宛先帳に保存済み':'宛先帳に保存'}</button><button class="x" data-d="${i}">削除</button></div></li>`}).join('');
 }
@@ -339,7 +342,7 @@ form.addEventListener('submit',ev=>{
   ev.preventDefault();const e=readForm();
   if(!e.name&&!e.co&&!e.a1){msg('氏名・会社名・住所のどれかを入れてください',1);return}
   if(editIdx>=0&&st.entries[editIdx]){e.n=st.entries[editIdx].n||1;st.entries[editIdx]=e}
-  else{st.entries=st.entries.filter(x=>!x.sample);e.n=1;st.entries.push(e)}
+  else{e.n=1;st.entries.push(e)}
   resetForm();save();fontsThen();render();$('f-zip').focus();
 });
 $('f-clear').onclick=resetForm;
@@ -366,7 +369,7 @@ $('p-go').onclick=()=>{
     if(e.name||e.co||e.a1)add.push(e);
   });
   if(!add.length){msg('取り込める行がありませんでした',1);return}
-  st.entries=st.entries.filter(x=>!x.sample).concat(add);$('p-text').value='';
+  st.entries=st.entries.concat(add);$('p-text').value='';
   save();fontsThen();render();msg(add.length+'件を追加しました');
 };
 
@@ -384,7 +387,7 @@ function renderBook(){
 }
 $('b-q').addEventListener('input',renderBook);
 $('b-list').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.a!=null){st.entries=st.entries.filter(x=>!x.sample);st.entries.push({...book[+b.dataset.a],n:1});save();fontsThen();render();msg('印刷する宛先に追加しました')}
+  if(b.dataset.a!=null){st.entries.push({...book[+b.dataset.a],n:1});save();fontsThen();render();msg('印刷する宛先に追加しました')}
   else if(b.dataset.r!=null){book.splice(+b.dataset.r,1);store(LSB,book);renderBook();render()}});
 
 /* ---------- tabs ---------- */
