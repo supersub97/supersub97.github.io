@@ -23,15 +23,18 @@ button.p{background:var(--pr);border-color:var(--pr);color:light-dark(#fff,#0f12
 <body>
 
 <style>
-header{background:var(--prf);color:#fff;padding:18px 20px}
-header div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:baseline}
+header{background:var(--prf);color:#fff;padding:12px 20px}
+header>div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.hb{margin-left:auto;display:flex;gap:8px}
+.hb button{background:transparent;border-color:rgba(255,255,255,.55);color:#fff}
+.hb #pr{background:#fff;border-color:#fff;color:#0b4f8a;font-weight:700;min-width:96px;font-size:17px}
 header h1{margin:0;font-size:32px;line-height:1.05;font-weight:700}
 header p{margin:0;opacity:.85;font-size:15px}
 </style>
-<header><div><h1>宛名ラベル印刷</h1><p>入力 → 印刷したい面を選ぶ → 印刷（倍率100%・余白なし）</p></div></header>
+<header><div><h1>宛名ラベル印刷</h1><p>入力 → 印刷したい面を選ぶ → 印刷（倍率100%・余白なし）</p><span class="hb"><button id="u-clear">空欄をすべて解除</button><button id="pr">印刷</button></span></div></header>
 
 <style>
-main{max-width:1240px;margin:0 auto;padding:20px 16px 40px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
+main{max-width:1240px;margin:0 auto;padding:14px 16px 40px;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--sub);padding:0 10px}
@@ -140,23 +143,20 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .bar b{font-size:20px}
 .hint{font-size:13px;color:var(--sub);margin:0 0 8px}
 .bar .sp{flex:1}
-.sheets{display:grid;gap:16px;max-height:calc(100vh - 130px);overflow:auto;padding:4px}
+.sheets{display:grid;gap:16px;max-height:calc(100dvh - var(--hh,70px) - 32px);overflow:auto;padding:4px}
 @media(max-width:860px){.sheets{max-height:none}}
-.sheet{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 24px rgba(0,0,0,.08);border-radius:2px;position:relative;max-width:620px;width:100%;margin:0 auto}
+.sheet{background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18),0 6px 24px rgba(0,0,0,.08);border-radius:2px;position:relative;width:min(100%,calc((100dvh - var(--hh,70px) - 42px)*.7071));margin:0 auto}
+@media(max-width:860px){.sheet{width:100%}}
 .sheet canvas{display:block;width:100%;aspect-ratio:210/297;cursor:pointer}
 .pg{position:absolute;right:8px;bottom:6px;font-size:12px;color:#7a8190}
 @media print{body>*:not(#print){display:none!important}#print{display:block!important}#print img{display:block;width:210mm;height:297mm;break-after:page}@page{size:A4 portrait;margin:0}}
 #print{display:none}
-#msg{font-size:14px;margin:0 0 8px}#msg:empty{display:none}
-#msg.err{color:var(--cm)}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9;margin:0;padding:10px 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);max-width:calc(100vw - 32px);display:flex;align-items:center;gap:6px}#msg:empty{display:none}
+#msg button{color:var(--ink);background:var(--bg)}
+#msg.err{background:var(--cm);color:#fff}
 .dl{min-height:48px;font-size:17px;padding:0 22px}
 </style>
 <section class="side" aria-label="プレビュー">
-  <div class="bar">
-    <span class="sp"></span>
-    <button id="u-clear">空欄をすべて解除</button>
-    <button class="p dl" id="pr">印刷</button>
-  </div>
   <p id="msg" role="status"></p>
   <div class="sheets" id="sheets"></div>
 </section>
@@ -322,7 +322,7 @@ $('e-clear').onclick=()=>{
   const m=$('msg');m.className='';m.textContent=`${undo.entries.length}件の宛先を削除しました。`;
   const b=document.createElement('button');b.textContent='元に戻す';b.style.cssText='min-height:36px;margin-left:10px;font-size:14px';
   b.onclick=()=>{if(!undo)return;st.entries=undo.entries;st.used=undo.used;undo=null;save();fontsThen();render();msg('元に戻しました')};
-  m.append(b);
+  m.append(b);hideLater(10000);
 };
 
 /* ---------- form ---------- */
@@ -398,7 +398,8 @@ $('s-reset').onclick=()=>{const keep={font:st.set.font,fs:st.set.fs,nfs:st.set.n
 $('u-clear').onclick=()=>{st.used=[];save();render()};
 
 /* ---------- print ---------- */
-function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':''}
+let mt;function hideLater(ms){clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',ms)}
+function msg(t,err){const m=$('msg');m.textContent=t;m.className=err?'err':'';hideLater(err?8000:5000)}
 $('pr').onclick=async()=>{
   const info=slots();
   if(!info.map.size){msg('印刷する宛先がありません',1);return}
@@ -431,7 +432,8 @@ function start(d){
 }
 hot?.snapshot?.(()=>({st,edit:editIdx,form:readForm()}));
 hot?.ready?hot.ready(start):start(hot?.data??{});
-let rz;new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(render,80)}).observe(sheets);
+let rz;const rr=()=>{clearTimeout(rz);rz=setTimeout(render,80)};new ResizeObserver(rr).observe(sheets);addEventListener('resize',rr);
+const hdr=document.querySelector('header');new ResizeObserver(()=>{document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px');rr()}).observe(hdr);
 }
 </script>
 </body>
