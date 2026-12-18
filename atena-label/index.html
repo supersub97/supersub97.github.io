@@ -59,7 +59,11 @@ h2{font-size:17px;margin:22px 0 8px}
 .note{font-size:13px;color:var(--sub);margin:6px 0 0}
 .empty{font-size:14px;color:var(--sub);padding:10px 0}
 details{border:1px solid var(--line);border-radius:10px;padding:4px 14px;margin-top:22px;background:var(--card)}
-summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500}
+summary{cursor:pointer;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:10px;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"開く ▼";flex:none;font-size:14px;font-weight:500;color:var(--pr);border:1px solid var(--pr);border-radius:8px;padding:6px 12px;line-height:1.2}
+details[open]>summary::after{content:"閉じる ▲"}
+summary:hover::after{background:color-mix(in srgb,var(--pr) 10%,transparent)}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink)}
 .chk input{width:22px;height:22px;margin:0}
 </style>
